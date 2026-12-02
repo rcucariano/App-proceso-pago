@@ -11,6 +11,7 @@
     "test:portal": "cucumber-js --tags @portal",
     "test:smoke": "cucumber-js --tags @smoke",
     "test:regresion": "cucumber-js --tags @regresion",
+    "test:wip": "cucumber-js --profile wip",
     "test:revisar": "cucumber-js --dry-run"
   },
   "keywords": [],
