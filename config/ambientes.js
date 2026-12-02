@@ -10,7 +10,12 @@ const ambientes = {
         appActivity: 'com.alo.credit.presentation.ui.MainActivity',
 
         // Portal web de pagos que abre la app.
-        dominioPortal: 'pagos-pre.alocredit.co'
+        dominioPortal: 'pagos-pre.alocredit.co',
+
+        // Dominio de la pasarela PSE a la que redirige el portal.
+        // PENDIENTE: confirmar el dominio real de PRE. Mientras sea null, la
+        // prueba solo valida que se salió del portal.
+        dominioPSE: null
     }
 
     // qa: {

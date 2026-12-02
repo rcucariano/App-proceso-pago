@@ -6,9 +6,9 @@
   "scripts": {
     "appium": "appium --allow-insecure uiautomator2:chromedriver_autodownload",
     "test": "cucumber-js",
-    "test:login": "cucumber-js features/login.feature",
-    "test:pago": "cucumber-js features/pago_app.feature",
-    "test:portal": "cucumber-js features/portal_pse.feature",
+    "test:login": "cucumber-js --tags @login",
+    "test:pago": "cucumber-js --tags @pagos",
+    "test:portal": "cucumber-js --tags @portal",
     "test:smoke": "cucumber-js --tags @smoke",
     "test:regresion": "cucumber-js --tags @regresion",
     "test:revisar": "cucumber-js --dry-run"

@@ -1,4 +1,4 @@
-// Pasos del portal de pagos y la redirección a PSE  →  features/portal_pse.feature
+// Pasos del portal de pagos y la redirección a PSE  →  features/portal/portal_pse.feature
 const assert = require('node:assert/strict');
 const { When, Then } = require('@cucumber/cucumber');
 const PortalConsultaPage = require('../../pages/portal/PortalConsultaPage');
@@ -35,25 +35,35 @@ Then('el modal Confirmar Pago muestra el valor {int}', async function (valor) {
 });
 
 
-When('selecciona el método de pago {string} y el banco {string}', async function (metodo, banco) {
+When('elige el método de pago {string}', async function (metodo) {
     await ConfirmarPagoModal.seleccionarMetodoPago(this.driver, metodo);
-
-    if (metodo.toUpperCase() === 'PSE') {
-        await ConfirmarPagoModal.seleccionarBancoPSE(this.driver, banco);
-    }
 });
 
 
-When('presiona Ir a PSE', async function () {
+When('elige el banco {string} de PSE', async function (banco) {
+    await ConfirmarPagoModal.seleccionarBancoPSE(this.driver, banco);
+});
+
+
+When('confirma el pago', async function () {
     // El correo viene precargado y no se modifica.
-    this.urlDespuesDePSE = await ConfirmarPagoModal.clickIrAPSE(this.driver);
+    this.urlDespuesDeConfirmar = await ConfirmarPagoModal.confirmarPago(this.driver);
 });
 
 
 Then('es redirigido a la pasarela de PSE', async function () {
-    assert.ok(this.urlDespuesDePSE, 'No se obtuvo la URL después de Ir a PSE');
+    const url = this.urlDespuesDeConfirmar;
+    assert.ok(url, 'No se obtuvo la URL después de confirmar el pago');
     assert.ok(
-        !PortalPagoPage.esUrlDePagos(this.urlDespuesDePSE),
-        `Se esperaba salir del portal hacia PSE, pero la URL sigue siendo: ${this.urlDespuesDePSE}`
+        !PortalPagoPage.esUrlDePagos(url),
+        `Se esperaba salir del portal hacia PSE, pero la URL sigue siendo: ${url}`
     );
+
+    // Validación estricta cuando el dominio de PSE está configurado para el ambiente.
+    if (this.ambiente.dominioPSE) {
+        assert.ok(
+            url.includes(this.ambiente.dominioPSE),
+            `Se esperaba la pasarela ${this.ambiente.dominioPSE}, pero la URL es: ${url}`
+        );
+    }
 });

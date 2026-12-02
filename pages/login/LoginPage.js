@@ -66,6 +66,7 @@ class LoginPage extends NativoBase {
 
 
     // Si el login falló, el indicador de la pantalla principal nunca aparece.
+    // Además se verifica que ya no se ve el formulario (botón Entrar).
     async esperarSesionIniciada(driver) {
         await this.esperarElemento(
             driver,
@@ -73,6 +74,10 @@ class LoginPage extends NativoBase {
             'Pagar (pantalla principal)',
             60000
         );
+
+        if (await this.buscarVisible(driver, sel.botonEntrar)) {
+            throw new Error('Sigue visible el botón Entrar: la sesión no se inició');
+        }
     }
 
 

@@ -3,10 +3,13 @@
 module.exports = {
     botonPagar: 'new UiSelector().text("Pagar")',
 
-    // PSE puede mostrarse con texto adicional ("Pago PSE", "PSE - Débito")
-    // o solo como logo con content-desc.
-    opcionPSETexto: 'new UiSelector().textMatches("(?i)(.*[^a-z])?pse([^a-z].*)?")',
-    opcionPSEDescripcion: 'new UiSelector().descriptionMatches("(?i)(.*[^a-z])?pse([^a-z].*)?")',
+    // El método ("PSE", "Nequi"...) puede mostrarse con texto adicional
+    // ("Pago PSE", "PSE - Débito") o solo como logo con content-desc.
+    // Se busca la palabra completa, sin distinguir mayúsculas.
+    opcionMetodoTexto: (metodo) =>
+        `new UiSelector().textMatches("(?i)(.*[^a-z])?${metodo.toLowerCase()}([^a-z].*)?")`,
+    opcionMetodoDescripcion: (metodo) =>
+        `new UiSelector().descriptionMatches("(?i)(.*[^a-z])?${metodo.toLowerCase()}([^a-z].*)?")`,
 
     masOpciones: 'new UiSelector().textMatches("(?i)^ *m[aá]s opciones *$")',
 

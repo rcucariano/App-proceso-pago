@@ -49,20 +49,20 @@ class ConfirmarPagoModal extends WebBase {
     }
 
 
-    // Clic en "Ir a PSE" y devuelve la URL a la que se redirige. El botón está
-    // deshabilitado hasta que el formulario (banco y correo precargado) es válido.
-    async clickIrAPSE(driver) {
+    // Clic en el botón de confirmación ("Ir a PSE" con PSE) y devuelve la URL a la
+    // que se redirige. El botón está deshabilitado hasta que el formulario es válido.
+    async confirmarPago(driver) {
         const urlAntes = await driver.getUrl();
-        await this.clickElementoWeb(driver, sel.botonIrAPSE, 'Ir a PSE', { habilitado: true });
+        await this.clickElementoWeb(driver, sel.botonConfirmar, 'confirmar pago', { habilitado: true });
 
         // Esperamos la redirección (no falla aquí si la URL no cambia; lo valida el paso).
         await driver.waitUntil(
             async () => (await driver.getUrl()) !== urlAntes,
             { timeout: 30000, interval: 1000 }
-        ).catch(() => console.log('La URL no cambió después de Ir a PSE.'));
+        ).catch(() => console.log('La URL no cambió después de confirmar el pago.'));
 
         const urlDespues = await driver.getUrl();
-        console.log('URL después de Ir a PSE:', urlDespues);
+        console.log('URL después de confirmar el pago:', urlDespues);
         return urlDespues;
     }
 }

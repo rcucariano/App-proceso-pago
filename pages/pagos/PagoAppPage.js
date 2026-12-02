@@ -11,26 +11,26 @@ class PagoAppPage extends NativoBase {
     }
 
 
-    // Selecciona PSE entre los métodos de pago; esto despliega sus opciones.
-    async seleccionarPSE(driver) {
-        let opcionPSE;
-        const porDescripcion = await driver.$(`android=${sel.opcionPSEDescripcion}`);
+    // Selecciona el método de pago ("PSE", "Nequi"...); esto despliega sus opciones.
+    async seleccionarMetodoPago(driver, metodo) {
+        let opcion;
+        const porDescripcion = await driver.$(`android=${sel.opcionMetodoDescripcion(metodo)}`);
 
         try {
-            opcionPSE = await this.esperarElemento(driver, sel.opcionPSETexto, 'PSE');
+            opcion = await this.esperarElemento(driver, sel.opcionMetodoTexto(metodo), metodo);
         } catch (error) {
             if (!(await porDescripcion.isDisplayed())) {
                 throw error;
             }
-            opcionPSE = porDescripcion;
+            opcion = porDescripcion;
         }
 
-        await opcionPSE.click();
-        console.log('Se seleccionó el método de pago PSE.');
+        await opcion.click();
+        console.log(`Se seleccionó el método de pago ${metodo}.`);
     }
 
 
-    // Dentro de PSE, entra a "Más opciones" (en lugar de "Pago mínimo").
+    // Dentro del método, entra a "Más opciones" (en lugar de "Pago mínimo").
     async clickMasOpciones(driver) {
         await this.clickElemento(driver, sel.masOpciones, 'Más opciones');
     }
@@ -52,6 +52,18 @@ class PagoAppPage extends NativoBase {
 
         // Cerramos el teclado para que no tape el siguiente botón.
         await this.ocultarTeclado(driver);
+    }
+
+
+    // Flujo completo: Pagar → método → Más opciones → Otro valor → valor → Pagar.
+    // Al confirmar, la app abre el portal de pagos en Chrome.
+    async pagarOtroValor(driver, metodo, valor) {
+        await this.clickBotonPagar(driver);
+        await this.seleccionarMetodoPago(driver, metodo);
+        await this.clickMasOpciones(driver);
+        await this.clickOtroValor(driver);
+        await this.ingresarValorPago(driver, valor);
+        await this.clickBotonPagar(driver);
     }
 }
 

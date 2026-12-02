@@ -46,7 +46,8 @@ const modal = {
     monto: '[data-testid="payments-checkout-amount"]',
     metodoPago: (metodo) => `[data-testid="payments-method-option-button-${metodo.toUpperCase()}"]`,
     listaBancosPSE: '[data-testid="payments-pse-bank-select"]',
-    botonIrAPSE: '[data-testid="payments-checkout-submit-button"]'
+    // Botón de confirmación del modal ("Ir a PSE" cuando el método es PSE).
+    botonConfirmar: '[data-testid="payments-checkout-submit-button"]'
 };
 
 module.exports = { consulta, pago, modal };

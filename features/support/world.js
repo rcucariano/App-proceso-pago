@@ -16,7 +16,7 @@ class MundoAlo extends World {
         this.datos = datosPrueba;   // Credenciales (desde variables de entorno).
         this.ambiente = ambiente;   // Configuración del ambiente (config/ambientes.js).
         this.enContextoWeb = false; // true cuando estamos en WEBVIEW_chrome.
-        this.urlDespuesDePSE = null;
+        this.urlDespuesDeConfirmar = null;
     }
 }
 
