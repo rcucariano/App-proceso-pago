@@ -2,7 +2,9 @@
 const { BeforeAll, Before, After, Status } = require('@cucumber/cucumber');
 const { validarDatosPrueba } = require('../../data/datosPrueba');
 const { crearDriver } = require('./driver');
-const AloPayPage = require('../../pages/AloPayPage');
+const WebBase = require('../../pages/base/WebBase');
+
+const contextoWeb = new WebBase();
 
 // Antes de todo: si faltan la cédula o la contraseña, no tiene sentido arrancar.
 BeforeAll(function () {
@@ -42,7 +44,7 @@ After(async function ({ result }) {
     }
 
     if (this.enContextoWeb) {
-        await AloPayPage.volverAContextoNativo(this.driver);
+        await contextoWeb.volverAContextoNativo(this.driver);
     }
 
     // MANTENER_SESION=1 deja la app abierta para revisar la pantalla a mano.

@@ -1,0 +1,93 @@
+// Page Object de la pantalla de inicio de sesión de la app.
+const NativoBase = require('../base/NativoBase');
+const sel = require('./login.selectores');
+
+class LoginPage extends NativoBase {
+
+    // La app puede tardar en abrir: esperamos el campo de documento.
+    async esperarPantallaLogin(driver) {
+        const campoDocumento = await driver.$(`android=${sel.camposTexto}`);
+        await campoDocumento.waitForDisplayed({
+            timeout: 30000,
+            timeoutMsg: 'La app no mostró la pantalla de inicio de sesión'
+        });
+    }
+
+
+    async ingresarDocumento(driver, documento) {
+        const campos = await this.esperarCampos(driver, sel.indiceCampoDocumento + 1, 10000);
+        const campoDocumento = campos[sel.indiceCampoDocumento];
+
+        await campoDocumento.waitForDisplayed({ timeout: 10000 });
+        await campoDocumento.setValue(documento);
+    }
+
+
+    async ingresarContrasena(driver, contrasena) {
+        if (typeof contrasena !== 'string' || contrasena.length === 0) {
+            throw new Error('La variable CONTRASENA_PRUEBA no está definida o está vacía');
+        }
+
+        // El campo de contraseña aparece después de escribir el documento.
+        const campos = await this.esperarCampos(driver, sel.indiceCampoContrasena + 1, 30000);
+        const campoContrasena = campos[sel.indiceCampoContrasena];
+
+        await campoContrasena.waitForDisplayed({ timeout: 10000 });
+        await campoContrasena.setValue(contrasena);
+    }
+
+
+    async clickBotonEntrar(driver) {
+        // El teclado puede tapar el botón.
+        await this.ocultarTeclado(driver);
+
+        const botonEntrar = await driver.$(`android=${sel.botonEntrar}`);
+        await botonEntrar.waitForDisplayed({
+            timeout: 20000,
+            timeoutMsg: 'No apareció el botón Entrar'
+        });
+        await driver.waitUntil(
+            async () => await botonEntrar.isEnabled(),
+            { timeout: 15000, interval: 500, timeoutMsg: 'El botón Entrar no quedó habilitado' }
+        );
+
+        await botonEntrar.click();
+        await driver.pause(1500);
+    }
+
+
+    // Flujo completo de inicio de sesión.
+    async iniciarSesion(driver, documento, contrasena) {
+        await this.esperarPantallaLogin(driver);
+        await this.ingresarDocumento(driver, documento);
+        await this.ingresarContrasena(driver, contrasena);
+        await this.clickBotonEntrar(driver);
+    }
+
+
+    // Si el login falló, el indicador de la pantalla principal nunca aparece.
+    async esperarSesionIniciada(driver) {
+        await this.esperarElemento(
+            driver,
+            sel.indicadorSesionIniciada,
+            'Pagar (pantalla principal)',
+            60000
+        );
+    }
+
+
+    // Espera hasta que haya al menos `cantidad` campos de texto y los devuelve.
+    async esperarCampos(driver, cantidad, timeout) {
+        let campos = [];
+        await driver.waitUntil(
+            async () => {
+                campos = await driver.$$(`android=${sel.camposTexto}`);
+                return campos.length >= cantidad;
+            },
+            { timeout, interval: 1000, timeoutMsg: `No aparecieron ${cantidad} campos de texto en el login` }
+        );
+        return campos;
+    }
+}
+
+module.exports = new LoginPage();

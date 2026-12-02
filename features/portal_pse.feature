@@ -1,4 +1,4 @@
-# Steps: features/step_definitions/portal.steps.js
+# Steps: features/step_definitions/portal.steps.js (+ login.steps.js y pago.steps.js en el Background)
 Feature: Pago en el portal Alo Pay con PSE
   Como cliente de Alo Credit
   Quiero confirmar mi pago en el portal y elegir mi banco en PSE
