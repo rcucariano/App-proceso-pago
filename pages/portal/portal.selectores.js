@@ -1,8 +1,7 @@
 // Selectores del portal web de pagos (Alo Pay), separados por pantalla.
 // Si una pantalla del portal cambia, se ajusta SOLO su sección.
 
-// Dominio del portal (ambiente PRE). Se moverá a config/ambientes.js.
-const dominioPortal = 'pagos-pre.alocredit.co';
+// El dominio del portal depende del ambiente: está en config/ambientes.js.
 
 // ─── Consulta de deuda (contexto NATIVO: UiAutomator lee la vista de Chrome) ───
 const consulta = {
@@ -50,4 +49,4 @@ const modal = {
     botonIrAPSE: '[data-testid="payments-checkout-submit-button"]'
 };
 
-module.exports = { dominioPortal, consulta, pago, modal };
+module.exports = { consulta, pago, modal };

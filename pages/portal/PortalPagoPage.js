@@ -2,7 +2,8 @@
 // Después de Consultar Deuda, Chrome ya no expone el contenido a UiAutomator2,
 // así que esta pantalla se maneja en contexto WEB.
 const WebBase = require('../base/WebBase');
-const { dominioPortal, pago: sel } = require('./portal.selectores');
+const { dominioPortal } = require('../../config/ambientes');
+const { pago: sel } = require('./portal.selectores');
 
 class PortalPagoPage extends WebBase {
 

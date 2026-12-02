@@ -2,6 +2,7 @@
 const { BeforeAll, Before, After, Status } = require('@cucumber/cucumber');
 const { validarDatosPrueba } = require('../../data/datosPrueba');
 const { crearDriver } = require('./driver');
+const ambiente = require('../../config/ambientes');
 const WebBase = require('../../pages/base/WebBase');
 
 const contextoWeb = new WebBase();
@@ -9,6 +10,7 @@ const contextoWeb = new WebBase();
 // Antes de todo: si faltan la cédula o la contraseña, no tiene sentido arrancar.
 BeforeAll(function () {
     validarDatosPrueba();
+    console.log(`Ambiente: ${ambiente.nombre} (${ambiente.appPackage})`);
 });
 
 

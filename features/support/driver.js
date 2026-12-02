@@ -1,18 +1,29 @@
-// Creación de la sesión de Appium para la app Alo Credit (ambiente PRE).
+// Creación de la sesión de Appium para la app Alo Credit.
+// La app a abrir depende del ambiente (config/ambientes.js).
 const { remote } = require('webdriverio');
+const ambiente = require('../../config/ambientes');
 
-const capacidades = {
-    platformName: 'Android',
-    'appium:automationName': 'UiAutomator2',
-    'appium:deviceName': 'Android',
+function capacidades() {
+    const caps = {
+        platformName: 'Android',
+        'appium:automationName': 'UiAutomator2',
+        'appium:deviceName': 'Android',
 
-    'appium:appPackage': 'com.alocredit.pre',
-    'appium:appActivity': 'com.alo.credit.presentation.ui.MainActivity',
+        'appium:appPackage': ambiente.appPackage,
+        'appium:appActivity': ambiente.appActivity,
 
-    // Cada escenario arranca la app desde cero.
-    'appium:noReset': false,
-    'appium:forceAppLaunch': true
-};
+        // Cada escenario arranca la app desde cero.
+        'appium:noReset': false,
+        'appium:forceAppLaunch': true
+    };
+
+    // Con varios dispositivos conectados, se elige uno por su id (adb devices).
+    if (process.env.DISPOSITIVO_UDID) {
+        caps['appium:udid'] = process.env.DISPOSITIVO_UDID;
+    }
+
+    return caps;
+}
 
 async function crearDriver() {
     return remote({
@@ -20,7 +31,7 @@ async function crearDriver() {
         port: Number(process.env.APPIUM_PORT || 4723),
         path: '/',
         logLevel: process.env.WDIO_LOG_LEVEL || 'warn',
-        capabilities: capacidades
+        capabilities: capacidades()
     });
 }
 
