@@ -62,9 +62,62 @@ class NativoBase {
     }
 
 
-    // Espera el elemento y le hace clic.
+    // Espera a que el elemento deje de moverse (animaciones al desplegar secciones).
+    // Si se toca mientras se mueve, el toque cae en otro elemento: por ejemplo,
+    // "Otro valor" pasa por encima de la pestaña Tarjeta mientras se despliega.
+    async esperarQueSeDetenga(driver, elemento, timeout = 5000) {
+        let anterior = null;
+        try {
+            await driver.waitUntil(async () => {
+                const actual = await elemento.getAttribute('bounds');
+                const quieto = actual === anterior;
+                anterior = actual;
+                return quieto;
+            }, { timeout, interval: 400 });
+        } catch (error) {
+            // Si no se estabiliza a tiempo, intentamos el clic de todos modos.
+        }
+    }
+
+
+    // Borde superior de la barra de navegación inferior (Inicio/Tarjeta/Pagar/...).
+    // Si no hay barra, se usa el 85 % de la altura de la pantalla.
+    async limiteInferiorUtil(driver) {
+        const barra = await driver.$('//*[@text="Inicio"]/ancestor::*[@focusable="true"][1]');
+        if (await barra.isExisting()) {
+            const caja = this.leerBounds(await barra.getAttribute('bounds'));
+            if (caja) return caja.y1;
+        }
+        const { height } = await driver.getWindowSize();
+        return Math.floor(height * 0.85);
+    }
+
+
+    // Un elemento puede estar "visible" para Appium pero tapado por la barra
+    // inferior: el clic caería en la barra (ej. en "Tarjeta"). Se desplaza el
+    // contenido hacia arriba hasta que el elemento quede completo sobre la barra.
+    async desplazarSobreBarraInferior(driver, elemento, intentos = 5) {
+        const limite = await this.limiteInferiorUtil(driver);
+        const { width } = await driver.getWindowSize();
+
+        for (let i = 0; i < intentos; i++) {
+            const caja = this.leerBounds(await elemento.getAttribute('bounds'));
+            if (!caja || caja.y2 <= limite) return;
+
+            await driver.execute('mobile: scrollGesture', {
+                left: 0, top: Math.floor(limite * 0.3), width, height: Math.floor(limite * 0.6),
+                direction: 'down', percent: 0.6
+            });
+            await this.esperarQueSeDetenga(driver, elemento);
+        }
+    }
+
+
+    // Espera el elemento, lo deja quieto y a la vista, y le hace clic.
     async clickElemento(driver, selector, nombre, timeout) {
         const elemento = await this.esperarElemento(driver, selector, nombre, timeout);
+        await this.esperarQueSeDetenga(driver, elemento);
+        await this.desplazarSobreBarraInferior(driver, elemento);
         await elemento.click();
         console.log(`Se hizo clic en ${nombre}.`);
         return elemento;
@@ -181,7 +234,8 @@ class NativoBase {
         const candidatos = await driver.$$(`android=${selector}`);
         console.log(`Coincidencias para "${nombre}": ${candidatos.length}`);
 
-        for (const [indice, candidato] of candidatos.entries()) {
+        // En WebdriverIO 10, $$ no devuelve un Array real: no tiene .entries().
+        for (const [indice, candidato] of Array.from(candidatos).entries()) {
             try {
                 console.log(
                     `  [${indice}] displayed=${await candidato.getAttribute('displayed')}`,

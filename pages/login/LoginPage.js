@@ -28,7 +28,9 @@ class LoginPage extends NativoBase {
             throw new Error('La variable CONTRASENA_PRUEBA no está definida o está vacía');
         }
 
-        // El campo de contraseña aparece después de escribir el documento.
+        // El campo de contraseña aparece después de escribir el documento. Si en
+        // unos segundos no aparece, se toca "Siguiente" para avanzar.
+        await this.avanzarConSiguienteSiHaceFalta(driver);
         const campos = await this.esperarCampos(driver, sel.indiceCampoContrasena + 1, 30000);
         const campoContrasena = campos[sel.indiceCampoContrasena];
 
@@ -77,6 +79,22 @@ class LoginPage extends NativoBase {
 
         if (await this.buscarVisible(driver, sel.botonEntrar)) {
             throw new Error('Sigue visible el botón Entrar: la sesión no se inició');
+        }
+    }
+
+
+    async avanzarConSiguienteSiHaceFalta(driver) {
+        const yaHayContrasena = await driver.waitUntil(
+            async () => (await driver.$$(`android=${sel.camposTexto}`)).length > sel.indiceCampoContrasena,
+            { timeout: 5000, interval: 500 }
+        ).catch(() => false);
+        if (yaHayContrasena) return;
+
+        const siguiente = await this.buscarVisible(driver, sel.botonSiguiente);
+        if (siguiente) {
+            await this.ocultarTeclado(driver);
+            await siguiente.click();
+            console.log('La contraseña no apareció sola: se hizo clic en Siguiente.');
         }
     }
 

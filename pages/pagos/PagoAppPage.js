@@ -13,19 +13,18 @@ class PagoAppPage extends NativoBase {
 
     // Selecciona el método de pago ("PSE", "Nequi"...); esto despliega sus opciones.
     async seleccionarMetodoPago(driver, metodo) {
-        let opcion;
-        const porDescripcion = await driver.$(`android=${sel.opcionMetodoDescripcion(metodo)}`);
+        const fila = await driver.$(sel.filaMetodo(metodo));
 
         try {
-            opcion = await this.esperarElemento(driver, sel.opcionMetodoTexto(metodo), metodo);
+            await fila.waitForDisplayed({ timeout: 15000 });
         } catch (error) {
-            if (!(await porDescripcion.isDisplayed())) {
-                throw error;
-            }
-            opcion = porDescripcion;
+            await this.imprimirTextosPantalla(driver, `NO SE ENCONTRÓ EL MÉTODO: ${metodo}`);
+            throw new Error(`No apareció el método de pago "${metodo}"`);
         }
 
-        await opcion.click();
+        await this.esperarQueSeDetenga(driver, fila);
+        await this.desplazarSobreBarraInferior(driver, fila);
+        await fila.click();
         console.log(`Se seleccionó el método de pago ${metodo}.`);
     }
 
@@ -45,6 +44,7 @@ class PagoAppPage extends NativoBase {
     async ingresarValorPago(driver, valor) {
         const campoValor = await this.esperarElemento(driver, sel.campoValor, 'Campo de valor a pagar');
 
+        await this.desplazarSobreBarraInferior(driver, campoValor);
         await campoValor.click();
         await campoValor.clearValue();
         await campoValor.setValue(String(valor));

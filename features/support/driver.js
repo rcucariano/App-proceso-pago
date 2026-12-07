@@ -14,7 +14,11 @@ function capacidades() {
 
         // Cada escenario arranca la app desde cero.
         'appium:noReset': false,
-        'appium:forceAppLaunch': true
+        'appium:forceAppLaunch': true,
+
+        // Otorga los permisos (ej. notificaciones) para que el diálogo de
+        // Android no tape la pantalla de inicio de sesión.
+        'appium:autoGrantPermissions': true
     };
 
     // Con varios dispositivos conectados, se elige uno por su id (adb devices).

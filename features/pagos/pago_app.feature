@@ -12,4 +12,4 @@ Característica: Iniciar un pago desde la app
   @pse @smoke
   Escenario: La app abre el portal de pagos al pagar otro valor con PSE
     Cuando paga en la app con "PSE" otro valor de 1000
-    Entonces se abre el portal de pagos para consultar la deuda
+    Entonces el modal Confirmar Pago muestra el valor 1000

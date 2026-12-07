@@ -12,6 +12,10 @@ module.exports = {
 
     botonEntrar: 'new UiSelector().text("Entrar")',
 
+    // Tras escribir el documento la app suele mostrar la contraseña sola, pero a
+    // veces se queda en este paso y hay que tocar "Siguiente".
+    botonSiguiente: 'new UiSelector().text("Siguiente")',
+
     // Elemento que confirma que la sesión se inició (pantalla principal).
     indicadorSesionIniciada: 'new UiSelector().text("Pagar")'
 };

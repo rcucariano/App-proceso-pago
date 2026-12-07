@@ -3,13 +3,12 @@
 module.exports = {
     botonPagar: 'new UiSelector().text("Pagar")',
 
-    // El método ("PSE", "Nequi"...) puede mostrarse con texto adicional
-    // ("Pago PSE", "PSE - Débito") o solo como logo con content-desc.
-    // Se busca la palabra completa, sin distinguir mayúsculas.
-    opcionMetodoTexto: (metodo) =>
-        `new UiSelector().textMatches("(?i)(.*[^a-z])?${metodo.toLowerCase()}([^a-z].*)?")`,
-    opcionMetodoDescripcion: (metodo) =>
-        `new UiSelector().descriptionMatches("(?i)(.*[^a-z])?${metodo.toLowerCase()}([^a-z].*)?")`,
+    // Cada método ("PSE", "Nequi"...) es una fila clicable que contiene su logo
+    // (content-desc, ej. "PSE") y/o su nombre (text, ej. "Nequi"). Hay que tocar
+    // la FILA: tocar solo el logo no la despliega. XPath porque UiSelector no
+    // permite subir al contenedor.
+    filaMetodo: (metodo) =>
+        `//*[@text="${metodo}" or @content-desc="${metodo}"]/ancestor::*[@focusable="true"][1]`,
 
     masOpciones: 'new UiSelector().textMatches("(?i)^ *m[aá]s opciones *$")',
 

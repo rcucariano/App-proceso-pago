@@ -1,33 +1,50 @@
 // Pasos del portal de pagos y la redirección a PSE  →  features/portal/portal_pse.feature
 const assert = require('node:assert/strict');
 const { When, Then } = require('@cucumber/cucumber');
-const PortalConsultaPage = require('../../pages/portal/PortalConsultaPage');
 const PortalPagoPage = require('../../pages/portal/PortalPagoPage');
 const ConfirmarPagoModal = require('../../pages/portal/ConfirmarPagoModal');
 
-When('consulta la deuda en el portal con tipo de documento {string}', async function (tipoDocumento) {
-    // Pantalla de consulta: contexto nativo.
-    await PortalConsultaPage.esperarCarga(this.driver);
-    await PortalConsultaPage.seleccionarTipoDocumento(this.driver, tipoDocumento);
+// ─── EN DESUSO (2026-12-07) ───────────────────────────────────────────────────
+// Desde la app v4.5.36 el portal abre ya identificado y directo en el modal
+// Confirmar Pago, así que la pantalla "Consultar Deuda" y la elección de "otro
+// valor" en el portal ya no aparecen en el flujo desde la app. Se conservan
+// comentados por si otra prueba vuelve a entrar al portal por la consulta.
+// Para reactivarlos, descomentar también el require de PortalConsultaPage.
+//
+// const PortalConsultaPage = require('../../pages/portal/PortalConsultaPage');
+//
+// When('consulta la deuda en el portal con tipo de documento {string}', async function (tipoDocumento) {
+//     // Pantalla de consulta: contexto nativo.
+//     await PortalConsultaPage.esperarCarga(this.driver);
+//     await PortalConsultaPage.seleccionarTipoDocumento(this.driver, tipoDocumento);
+//
+//     // Se usa el mismo documento con el que se inició sesión en la app.
+//     await PortalConsultaPage.ingresarDocumento(this.driver, this.datos.documento);
+//     await PortalConsultaPage.clickConsultarDeuda(this.driver);
+//
+//     // Desde aquí Chrome no expone el contenido a UiAutomator2: pasamos al HTML real.
+//     await PortalPagoPage.activarContextoWeb(this.driver);
+//     this.enContextoWeb = true;
+// });
+//
+//
+// When('en el portal elige otro valor por {int} y presiona Pagar', async function (valor) {
+//     await PortalPagoPage.clickOtroValor(this.driver);
+//     await PortalPagoPage.ingresarValorPago(this.driver, valor);
+//     await PortalPagoPage.clickBotonPagar(this.driver);
+// });
+// ──────────────────────────────────────────────────────────────────────────────
 
-    // Se usa el mismo documento con el que se inició sesión en la app.
-    await PortalConsultaPage.ingresarDocumento(this.driver, this.datos.documento);
-    await PortalConsultaPage.clickConsultarDeuda(this.driver);
 
-    // Desde aquí Chrome no expone el contenido a UiAutomator2: pasamos al HTML real.
-    await PortalPagoPage.activarContextoWeb(this.driver);
-    this.enContextoWeb = true;
-});
-
-
-When('en el portal elige otro valor por {int} y presiona Pagar', async function (valor) {
-    await PortalPagoPage.clickOtroValor(this.driver);
-    await PortalPagoPage.ingresarValorPago(this.driver, valor);
-    await PortalPagoPage.clickBotonPagar(this.driver);
-});
-
-
+// La app abre el portal ya identificado y directo en el modal Confirmar Pago
+// (con el valor y el método elegidos en la app). Si aún estamos en contexto
+// nativo (recién salimos de la app), pasamos al HTML del portal.
 Then('el modal Confirmar Pago muestra el valor {int}', async function (valor) {
+    if (!this.enContextoWeb) {
+        await PortalPagoPage.activarContextoWeb(this.driver);
+        this.enContextoWeb = true;
+    }
+
     await ConfirmarPagoModal.esperarApertura(this.driver);
 
     const monto = await ConfirmarPagoModal.obtenerMonto(this.driver);
