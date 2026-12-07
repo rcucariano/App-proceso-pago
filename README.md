@@ -17,11 +17,15 @@ son los casos de prueba; el código solo implementa cada paso.
    ```
    npm run appium
    ```
-2. Configura las credenciales (PowerShell):
-   ```
-   $env:DOCUMENTO_PRUEBA = "..."
-   $env:CONTRASENA_PRUEBA = "..."
-   ```
+2. Configura los clientes de prueba (ver **Base de clientes** más abajo):
+   - Ambiente de pruebas: copia `data/clientes.ejemplo.json` como
+     `data/clientes.pre.json` y llénalo (una sola vez). Opcional: elige el perfil
+     `$env:PERFIL_CLIENTE = "mora"`.
+   - Producción o un cliente puntual (PowerShell):
+     ```
+     $env:DOCUMENTO_PRUEBA = "..."
+     $env:CONTRASENA_PRUEBA = "..."
+     ```
 3. Ejecuta:
 
    | Comando                  | Qué corre                                       |
@@ -47,6 +51,7 @@ una captura de pantalla y el contenido de la pantalla.
 | `AMBIENTE`          | Ambiente de `config/ambientes.js`                        | `pre`       |
 | `DISPOSITIVO_UDID`  | Dispositivo a usar si hay varios conectados              | —           |
 | `APPIUM_HOST` / `APPIUM_PORT` | Servidor de Appium                             | `127.0.0.1` / `4723` |
+| `PERFIL_CLIENTE`    | Perfil del cliente a usar (`mora`, `mora,contrato-twist`) | (etiquetas o cualquiera) |
 | `MANTENER_SESION=1` | No cierra la app al terminar (para revisar a mano)       | —           |
 | `WDIO_LOG_LEVEL`    | Nivel de log de WebdriverIO (`info`, `debug`...)         | `warn`      |
 
@@ -54,7 +59,8 @@ una captura de pantalla y el contenido de la pantalla.
 
 ```
 config/ambientes.js          Paquete de la app y dominios por ambiente
-data/datosPrueba.js          Credenciales (desde variables de entorno)
+data/clientes.js             Elige cédula y contraseña por perfil (base local o variables)
+data/clientes.ejemplo.json   Plantilla de la base de clientes (la real no se sube)
 features/
   login/                     Casos de prueba por módulo (.feature)
   pagos/
@@ -101,6 +107,28 @@ Después de cualquier cambio: `npm run test:revisar` y luego `npm run test:login
 4. `npm run test:revisar` muestra los pasos sin código y una plantilla para implementarlos.
 5. Opcional: script `test:credito` en `package.json`.
 
+## Base de clientes (cédulas de prueba)
+
+Para no depender de una sola cédula, cada ambiente de pruebas tiene una base local
+`data/clientes.<ambiente>.json` con cédula, contraseña y **perfiles** de cada
+cliente (`mora`, `al-dia`, `contrato-twist`...). En cada escenario se elige un
+cliente **al azar** entre los que tengan todos los perfiles pedidos.
+
+- **El archivo tiene contraseñas: está en `.gitignore` y nunca se sube.** Se crea
+  copiando `data/clientes.ejemplo.json`. `"activo": false` deja un cliente fuera
+  sin borrarlo.
+- **Cómo se elige el cliente** (de mayor a menor prioridad):
+  1. `DOCUMENTO_PRUEBA` + `CONTRASENA_PRUEBA` definidas: se usa ese cliente.
+  2. `$env:PERFIL_CLIENTE = "mora"` (o `"mora,contrato-twist"` para exigir ambos).
+  3. Etiquetas del escenario o la característica: `@cliente-mora`, `@cliente-al-dia`...
+  4. Sin perfil: cualquier cliente activo.
+- **Producción**: en `config/ambientes.js` poner `usarBaseDeClientes: false`; ahí
+  solo se aceptan `DOCUMENTO_PRUEBA` y `CONTRASENA_PRUEBA`.
+- En consola y en el reporte solo aparece el documento enmascarado (`1023****24`)
+  y el perfil usado; la contraseña nunca.
+
+Ejemplo: `$env:PERFIL_CLIENTE = "mora"; npm run test:smoke`
+
 ## Etiquetas
 
 | Tipo      | Etiquetas                              | Dónde                       |
@@ -109,6 +137,7 @@ Después de cualquier cambio: `npm run test:revisar` y luego `npm run test:login
 | Método    | `@pse`, `@nequi`                       | Característica o escenario  |
 | Tipo      | `@smoke`, `@regresion`                 | En cada escenario           |
 | Caso      | `@ALO-123` (ID en Jira, cuando exista) | En cada escenario           |
+| Cliente   | `@cliente-mora`, `@cliente-al-dia`, ... (perfil requerido) | Característica o escenario |
 | Estado    | `@wip` (en construcción: se excluye siempre, salvo con `npm run test:wip`) | En cada escenario |
 
 ## Pendientes conocidos

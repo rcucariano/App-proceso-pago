@@ -5,6 +5,11 @@
 // Para agregar un ambiente, copia el bloque "pre" y ajusta sus valores.
 const ambientes = {
     pre: {
+        // Ambiente de pruebas: las cédulas se toman de data/clientes.pre.json
+        // según el perfil pedido (ver data/clientes.js). En un ambiente
+        // productivo poner false: solo se usan DOCUMENTO_PRUEBA y CONTRASENA_PRUEBA.
+        usarBaseDeClientes: true,
+
         // App que se abre en el dispositivo.
         appPackage: 'com.alocredit.pre',
         appActivity: 'com.alo.credit.presentation.ui.MainActivity',

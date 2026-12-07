@@ -250,11 +250,18 @@ class NativoBase {
     // Busca en el XML de la pantalla: null si la barra inferior está visible (no
     // hay aviso), o el centro {x, y} del botón de cierre si hay uno.
     async ubicarCierreDeAviso(driver) {
+        // Con el banner animándose, Appium espera a que la pantalla "quede quieta"
+        // antes de leerla (hasta 10 s por lectura) y puede no lograrlo nunca. Solo
+        // para esta lectura se desactiva esa espera y luego se restaura.
         let xml;
         try {
+            await driver.updateSettings({ waitForIdleTimeout: 0 });
             xml = await driver.getPageSource();
         } catch (error) {
+            console.log(`No se pudo leer la pantalla para buscar avisos: ${error.message.split('\n')[0]}`);
             return null;
+        } finally {
+            await driver.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {});
         }
 
         const nodos = xml.match(/<[\w.]+ [^>]*>/g) || [];

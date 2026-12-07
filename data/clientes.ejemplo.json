@@ -1,0 +1,25 @@
+{
+    "_instrucciones": [
+        "Copia este archivo como clientes.<ambiente>.json (ej. clientes.pre.json) y llénalo.",
+        "Ese archivo NO se sube al repositorio (está en .gitignore): tiene contraseñas.",
+        "perfiles: etiquetas libres en minúscula, sin espacios (mora, al-dia, contrato-twist...).",
+        "Se eligen con $env:PERFIL_CLIENTE = \"mora\" o con la etiqueta @cliente-mora en el .feature.",
+        "activo: false deja al cliente fuera de la selección sin borrarlo."
+    ],
+    "clientes": [
+        {
+            "documento": "0000000000",
+            "contrasena": "********",
+            "perfiles": ["mora", "contrato-twist"],
+            "notas": "Pago vencido; pago mínimo ~ $38.000",
+            "activo": true
+        },
+        {
+            "documento": "1111111111",
+            "contrasena": "********",
+            "perfiles": ["al-dia"],
+            "notas": "Sin mora",
+            "activo": true
+        }
+    ]
+}

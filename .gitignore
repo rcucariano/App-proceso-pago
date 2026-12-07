@@ -1,2 +1,6 @@
 node_modules/
 reports/
+
+# Base de clientes por ambiente: tiene contraseñas, NUNCA se sube.
+data/clientes.*.json
+!data/clientes.ejemplo.json

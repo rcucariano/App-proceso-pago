@@ -1,7 +1,6 @@
 // "World" de Cucumber: un objeto nuevo por cada escenario.
 // Guarda el driver de Appium y la información compartida entre los pasos.
 const { setWorldConstructor, World, setDefaultTimeout } = require('@cucumber/cucumber');
-const { datosPrueba } = require('../../data/datosPrueba');
 const ambiente = require('../../config/ambientes');
 
 // Los pasos en dispositivo tardan bastante (carga de la app, portal, PSE).
@@ -13,7 +12,7 @@ class MundoAlo extends World {
         super(opciones);
 
         this.driver = null;         // Sesión de Appium (se crea en hooks.js).
-        this.datos = datosPrueba;   // Credenciales (desde variables de entorno).
+        this.datos = null;          // Cliente del escenario (lo elige hooks.js, ver data/clientes.js).
         this.ambiente = ambiente;   // Configuración del ambiente (config/ambientes.js).
         this.enContextoWeb = false; // true cuando estamos en WEBVIEW_chrome.
         this.urlDespuesDeConfirmar = null;

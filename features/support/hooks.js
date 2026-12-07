@@ -1,21 +1,30 @@
 // Hooks: lo que pasa antes y después de cada escenario.
 const { BeforeAll, Before, After, Status } = require('@cucumber/cucumber');
-const { validarDatosPrueba } = require('../../data/datosPrueba');
+const { seleccionarCliente, validarConfiguracionClientes, enmascarar } = require('../../data/clientes');
 const { crearDriver } = require('./driver');
 const ambiente = require('../../config/ambientes');
 const WebBase = require('../../pages/base/WebBase');
 
 const contextoWeb = new WebBase();
 
-// Antes de todo: si faltan la cédula o la contraseña, no tiene sentido arrancar.
+// Antes de todo: si no hay de dónde sacar cédula y contraseña, no tiene sentido arrancar.
 BeforeAll(function () {
-    validarDatosPrueba();
-    console.log(`Ambiente: ${ambiente.nombre} (${ambiente.appPackage})`);
+    const origen = validarConfiguracionClientes();
+    console.log(`Ambiente: ${ambiente.nombre} (${ambiente.appPackage}) · Clientes: ${origen}`);
 });
 
 
-// Antes de cada escenario: abrimos la app con una sesión nueva de Appium.
-Before(async function () {
+// Antes de cada escenario: elegimos el cliente según su perfil (PERFIL_CLIENTE o
+// etiquetas @cliente-...) y abrimos la app con una sesión nueva de Appium.
+Before(async function ({ pickle }) {
+    this.datos = seleccionarCliente(pickle.tags.map((t) => t.name));
+
+    // Solo el documento enmascarado: la contraseña nunca va a consola ni al reporte.
+    const resumen = `Cliente: ${enmascarar(this.datos.documento)} (${this.datos.origen}` +
+        (this.datos.perfiles.length ? `; perfiles: ${this.datos.perfiles.join(', ')}` : '') + ')';
+    console.log(`\n${resumen}`);
+    this.attach(resumen, 'text/plain');
+
     this.driver = await crearDriver();
 });
 

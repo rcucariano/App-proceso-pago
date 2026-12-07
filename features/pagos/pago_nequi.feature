@@ -1,6 +1,5 @@
 # language: es
 # Steps: features/step_definitions/nequi.steps.js (+ pago.steps.js y login.steps.js)
-# Casos tomados de AM-717 (features/app/pago_directo.feature e instrucciones_nequi.feature).
 #
 # Con Nequi la app NO abre el portal web: muestra "¿Cómo completar tu pago?" y el
 # cliente termina el pago en la app de Nequi del teléfono registrado.
