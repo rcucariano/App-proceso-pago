@@ -19,7 +19,16 @@ class LoginPage extends NativoBase {
         const campoDocumento = campos[sel.indiceCampoDocumento];
 
         await campoDocumento.waitForDisplayed({ timeout: 10000 });
-        await campoDocumento.setValue(documento);
+
+        // Se escribe tecla por tecla, como una persona: con setValue el texto
+        // queda en el campo, pero la app no lo toma como escritura y no valida
+        // la cédula (no aparece la contraseña y "Siguiente" no se habilita).
+        await campoDocumento.click();
+        await campoDocumento.clearValue();
+        for (const caracter of String(documento)) {
+            await driver.keys([caracter]);
+            await driver.pause(150);
+        }
     }
 
 
@@ -31,7 +40,8 @@ class LoginPage extends NativoBase {
         // El campo de contraseña aparece después de escribir el documento. Si en
         // unos segundos no aparece, se toca "Siguiente" para avanzar.
         await this.avanzarConSiguienteSiHaceFalta(driver);
-        const campos = await this.esperarCampos(driver, sel.indiceCampoContrasena + 1, 30000);
+        // La validación de la cédula en PRE puede tardar 15 s o más.
+        const campos = await this.esperarCampos(driver, sel.indiceCampoContrasena + 1, 45000);
         const campoContrasena = campos[sel.indiceCampoContrasena];
 
         await campoContrasena.waitForDisplayed({ timeout: 10000 });
@@ -92,9 +102,14 @@ class LoginPage extends NativoBase {
 
         const siguiente = await this.buscarVisible(driver, sel.botonSiguiente);
         if (siguiente) {
-            await this.ocultarTeclado(driver);
-            await siguiente.click();
-            console.log('La contraseña no apareció sola: se hizo clic en Siguiente.');
+            try {
+                await this.ocultarTeclado(driver);
+                await siguiente.click();
+                console.log('La contraseña no apareció sola: se hizo clic en Siguiente.');
+            } catch (error) {
+                // La validación terminó justo antes del clic y el botón ya no
+                // está: la pantalla avanzó sola, seguimos.
+            }
         }
     }
 
