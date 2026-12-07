@@ -13,6 +13,9 @@ const ambientes = {
         // App que se abre en el dispositivo.
         appPackage: 'com.alocredit.pre',
         appActivity: 'com.alo.credit.presentation.ui.MainActivity',
+        // La versión del Inicio ("v4.5.36-pre · fecha · commit") debe tener este
+        // sufijo: evita probar por error en la app de producción. null = no se revisa.
+        sufijoVersion: '-pre',
 
         // Portal web de pagos que abre la app.
         dominioPortal: 'pagos-pre.alocredit.co',

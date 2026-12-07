@@ -145,6 +145,7 @@ Ejemplo: `$env:PERFIL_CLIENTE = "mora"; npm run test:smoke`
 | Tipo      | `@smoke`, `@regresion`                 | En cada escenario           |
 | Caso      | `@ALO-123` (ID en Jira, cuando exista) | En cada escenario           |
 | Cliente   | `@cliente-mora`, `@cliente-al-dia`, `@cliente-peru`, ... (perfil o país requerido) | Característica o escenario |
+| Envío     | `@envio-real` (toca "Sí, enviar": envía una transacción de verdad; excluir con `--tags "not @envio-real"`) | En cada escenario |
 | Estado    | `@wip` (en construcción: se excluye siempre, salvo con `npm run test:wip`) | En cada escenario |
 
 ## Pendientes conocidos

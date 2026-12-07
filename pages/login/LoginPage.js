@@ -109,6 +109,16 @@ class LoginPage extends NativoBase {
     }
 
 
+    // Versión que muestra el Inicio (ej. "v4.5.36-pre") y paquete de la app abierta.
+    async leerVersionApp(driver) {
+        const nodo = await this.esperarNodo(driver, (n) => sel.patronVersion.test(n.texto), 'Versión de la app en el Inicio');
+        return {
+            version: nodo.texto.match(sel.patronVersion)[0],
+            paquete: await driver.getCurrentPackage()
+        };
+    }
+
+
     // Si el login falló, el indicador de la pantalla principal nunca aparece.
     // Además se verifica que ya no se ve el formulario (botón Entrar).
     async esperarSesionIniciada(driver) {

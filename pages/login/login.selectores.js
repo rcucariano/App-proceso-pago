@@ -22,6 +22,9 @@ module.exports = {
     // solo según el país (Colombia: CC, Perú: DNI).
     botonCambiarPais: 'Cambiar país',            // content-desc
     tituloSeleccionPais: 'Selecciona tu país',
+    // Versión en la parte superior del Inicio: "v4.5.36-pre · 2026-12-07 ... · 756ea211".
+    patronVersion: /^v\d+\.\d+\.\d+\S*/,
+
     paises: {
         colombia: { nombre: 'Colombia', tipoDocumento: 'CC' },
         peru: { nombre: 'Perú', tipoDocumento: 'DNI' }

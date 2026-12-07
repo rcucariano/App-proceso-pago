@@ -3,7 +3,8 @@
 #
 # Retiro de dinero del cupo (dispersión). Solo clientes con cupo (contrato Twist)
 # y al día: en mora la app no permite retirar.
-# Estos escenarios NO envían dinero: llegan hasta "Sí, enviar" y cancelan.
+# Estos escenarios NO envían dinero (llegan hasta "Sí, enviar" y cancelan), salvo
+# los marcados con @envio-real, que tocan "Sí, enviar".
 @dispersion @cliente-al-dia @cliente-contrato-twist
 Característica: Retiro de dinero desde la app
   Como cliente de Alo Credit con cupo disponible
@@ -24,9 +25,11 @@ Característica: Retiro de dinero desde la app
     Cuando cancela el retiro
     Entonces vuelve al inicio con la opción de retirar dinero
 
+  # el monto preseleccionado es todo el cupo disponible.
   Escenario: El retiro ofrece todo el disponible u otro valor
     Cuando abre retirar dinero
     Entonces ve la opción de retirar todo el disponible y la opción otro valor
+    Y el monto preseleccionado es igual al disponible del cupo
 
   # ─── Errores ─────────────────────────────────────────────────────────────────
 
@@ -58,7 +61,34 @@ Característica: Retiro de dinero desde la app
       | BANCOLOMBIA |
       | Otros       |
 
-  # ─── PENDIENTE ───────────────────────────────────────────────────────────────
-  # Envío real ("Sí, enviar"): pendiente de confirmar con QA si se puede ejecutar
-  # en PRE (descuenta del cupo y transfiere a la cuenta del cliente) y qué
-  # pantallas siguen (confirmación, código, comprobante).
+  # ─── Envío real ──────────────────────────────────────────────────────────────
+  # Toca "Sí, enviar" de verdad. La cuenta Nequi no está a nombre del cliente, así
+  # que el banco rechaza la transacción y el cupo no se descuenta.
+  @error @envio-real
+  Escenario: Rechaza el retiro a una cuenta Nequi que no está a nombre del cliente
+    Cuando abre retirar dinero y elige otro valor
+    Y toca cambiar la cuenta de destino
+    Y agrega la cuenta "NEQUI" con el número "3657288379"
+    Entonces la cuenta de destino es "Nequi" con el celular "3657288379"
+    Cuando escribe el valor a retirar 1000
+    Y envía el retiro
+    Entonces el retiro es rechazado con el mensaje "la transaccion fue rechazada"
+    Y al cerrar el aviso el disponible para retirar no cambia
+
+  # un doble toque en "Sí, enviar" no genera dos retiros. Se usa
+  # la cuenta Nequi ajena para que el banco lo rechace y no se mueva dinero.
+  # (Observado el 2026-12-07: la confirmación se cierra con el primer toque y no
+  # aparece el aviso "Espera un momento antes de volver a intentar el retiro.")
+  @error @envio-real
+  Escenario: Un doble toque en "Sí, enviar" procesa un solo retiro
+    Cuando abre retirar dinero y elige otro valor
+    Y toca cambiar la cuenta de destino
+    Y agrega la cuenta "NEQUI" con el número "3657288379"
+    Y escribe el valor a retirar 1000
+    Y toca dos veces seguidas el botón para enviar el retiro
+    Entonces la app procesa un solo envío del retiro
+    Y el retiro es rechazado con el mensaje "la transaccion fue rechazada"
+    Y al cerrar el aviso el disponible para retirar no cambia
+
+  # PENDIENTE: retiro exitoso a la cuenta propia del cliente (descuenta el cupo
+  # y transfiere): confirmar con QA si se puede ejecutar en PRE.

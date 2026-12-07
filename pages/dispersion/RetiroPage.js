@@ -25,6 +25,17 @@ class RetiroPage extends NativoBase {
     }
 
 
+    // "Tienes Disponible" de la tarjeta superior: el valor "$..." justo debajo del título.
+    async leerTienesDisponible(driver) {
+        const titulo = await this.esperarNodo(driver, this.porTexto(sel.tituloDisponible), 'Tarjeta "Tienes Disponible"', 40000);
+        const valor = (await this.leerNodos(driver))
+            .filter((n) => /^\$[\d.]+$/.test(n.texto) && n.bounds && n.bounds.y1 >= titulo.bounds.y2)
+            .sort((a, b) => a.bounds.y1 - b.bounds.y1)[0];
+        if (!valor) throw new Error('No se encontró el valor debajo de "Tienes Disponible"');
+        return { texto: valor.texto, valor: aNumero(valor.texto) };
+    }
+
+
     // Despliega las opciones de monto (botón "Retirar Dinero" de la tarjeta).
     async abrirRetiro(driver) {
         await this.cerrarAvisosEmergentes(driver);
@@ -132,6 +143,92 @@ class RetiroPage extends NativoBase {
             .filter((n) => n.clase.includes('TextView') && n.texto && n.bounds && titulo && n.bounds.y1 > titulo.bounds.y2)
             .sort((a, b) => a.bounds.y1 - b.bounds.y1)
             .map((n) => n.texto);
+    }
+
+
+    // Desde "Elige tu cuenta": agrega una cuenta nueva (banco + número) y la
+    // deja como destino del retiro. Vuelve al modal "¿Cuánto quieres transferir?".
+    async agregarCuenta(driver, banco, numero) {
+        await this.abrirListaDeBancos(driver);
+        await this.tocarNodo(driver, this.porTexto(banco), `Banco ${banco}`);
+        // El formulario muestra el banco elegido en lugar de "Toca para elegir tu banco".
+        await this.esperarNodo(driver, this.porTexto(banco), `Banco ${banco} elegido en "Cuenta nueva"`);
+
+        await this.tocarNodo(driver, (n) => n.clase.includes('EditText'), 'Campo Número de cuenta');
+        for (const caracter of String(numero)) {
+            await driver.keys([caracter]);
+            await driver.pause(120);
+        }
+        await this.ocultarTeclado(driver);
+
+        await this.tocarNodo(driver, this.porTexto(sel.botonUsarCuenta), 'Usar esta cuenta');
+        await this.esperarModal(driver);
+        console.log(`Cuenta de destino agregada: ${banco} ${numero}`);
+    }
+
+
+    // ─── Envío y resultado ───────────────────────────────────────────────────
+
+    // ¡ENVÍA el retiro de verdad! Solo usar en escenarios que lo indiquen.
+    async enviarRetiro(driver) {
+        await this.tocarNodo(driver, this.porTexto(sel.botonEnviar), 'Sí, enviar');
+        await this.esperarNodo(driver, empiezaCon(sel.prefijoEnviando), 'Pantalla "Enviando a tu ..."');
+        console.log('Retiro enviado: esperando la respuesta del banco.');
+    }
+
+
+    // Toca "Sí, enviar" dos veces seguidas (< 2 s), como un doble toque del cliente.
+    // ¡ENVÍA el retiro de verdad! Devuelve los ms entre los dos toques.
+    async enviarRetiroConDobleToque(driver) {
+        const { bounds: b } = await this.esperarNodo(driver, this.porTexto(sel.botonEnviar), 'Sí, enviar');
+        const punto = { x: Math.round((b.x1 + b.x2) / 2), y: Math.round((b.y1 + b.y2) / 2) };
+        const inicio = Date.now();
+        await driver.execute('mobile: clickGesture', punto);
+        await driver.execute('mobile: clickGesture', punto);
+        const ms = Date.now() - inicio;
+        console.log(`Doble toque en "Sí, enviar" (${ms} ms entre toques).`);
+        return ms;
+    }
+
+
+    // Observa la pantalla hasta que aparece el resultado (rechazo) y cuenta cuántas
+    // veces se mostró "Enviando a tu ..." (cada aparición nueva = un envío).
+    async observarEnvios(driver, timeout = 90000) {
+        let envios = 0;
+        let enviando = false;
+        let esperaReintento = false;
+        const fin = Date.now() + timeout;
+        while (Date.now() < fin) {
+            const nodos = await this.leerNodos(driver);
+            const ahora = nodos.some(empiezaCon(sel.prefijoEnviando));
+            if (ahora && !enviando) envios++;
+            enviando = ahora;
+            esperaReintento = esperaReintento || nodos.some(this.porTexto(sel.mensajeEsperaReintento));
+            if (nodos.some(this.porTexto(sel.tituloRechazo))) {
+                // Margen por si un segundo envío arrancara justo después del rechazo.
+                await driver.pause(3000);
+                const despues = await this.leerNodos(driver);
+                if (despues.some(empiezaCon(sel.prefijoEnviando))) envios++;
+                return { envios, esperaReintento, rechazado: true };
+            }
+            await driver.pause(500);
+        }
+        return { envios, esperaReintento, rechazado: false };
+    }
+
+
+    // Espera el diálogo de rechazo (tras la cuenta regresiva) y devuelve sus textos.
+    async esperarRechazo(driver) {
+        const titulo = await this.esperarNodo(driver, this.porTexto(sel.tituloRechazo), 'Diálogo "Hubo un problema"', 90000);
+        const mensaje = (await this.leerNodos(driver)).find(empiezaCon(sel.prefijoMensajeRechazo));
+        return { titulo: titulo.texto, mensaje: mensaje ? mensaje.texto : '' };
+    }
+
+
+    // Cierra el diálogo de rechazo con "atrás" y espera el Inicio.
+    async cerrarRechazo(driver) {
+        await driver.back();
+        await this.esperarNodo(driver, this.porTexto(sel.tituloTarjeta), 'Tarjeta "Retirar dinero" del Inicio');
     }
 }
 

@@ -25,6 +25,16 @@ Then('ve la opción de retirar todo el disponible y la opción otro valor', asyn
 });
 
 
+Then('el monto preseleccionado es igual al disponible del cupo', async function () {
+    const tienes = await RetiroPage.leerTienesDisponible(this.driver);
+    console.log(`Tienes Disponible: ${tienes.texto} · opción de monto: ${this.disponible.texto}`);
+    assert.equal(this.disponible.valor, tienes.valor,
+        `El monto de la opción (${this.disponible.texto}) no es el disponible del cupo (${tienes.texto})`);
+    assert.ok(await RetiroPage.veOpcionDeMonto(this.driver, tienes.texto),
+        `No se ve la opción de retirar ${tienes.texto}`);
+});
+
+
 // ─── Modal "¿Cuánto quieres transferir?" ─────────────────────────────────────
 
 Then('ve el formulario de retiro con su cuenta de destino', async function () {
@@ -98,4 +108,61 @@ Then('ve los bancos disponibles:', async function (tabla) {
     const mostrados = await RetiroPage.leerBancos(this.driver);
     console.log(`Bancos mostrados: ${mostrados.join(', ')}`);
     assert.deepEqual(mostrados, esperados);
+});
+
+
+When('agrega la cuenta {string} con el número {string}', async function (banco, numero) {
+    await RetiroPage.agregarCuenta(this.driver, banco, numero);
+});
+
+
+// El celular se muestra en grupos: "3657288379" -> "Cel: 365 728 8379".
+Then('la cuenta de destino es {string} con el celular {string}', async function (cuenta, numero) {
+    const destino = await RetiroPage.leerCuentaDestino(this.driver);
+    const celular = String(numero).replace(/^(\d{3})(\d{3})(\d+)$/, '$1 $2 $3');
+    assert.equal(destino.cuenta, `Tu cuenta ${cuenta}`);
+    assert.equal(destino.celular, `Cel: ${celular}`);
+});
+
+
+// ─── Envío real ───────────────────────────────────────────────────────────────
+
+When('envía el retiro', async function () {
+    await RetiroPage.enviarRetiro(this.driver);
+});
+
+
+Then('el retiro es rechazado con el mensaje {string}', async function (textoEsperado) {
+    const rechazo = await RetiroPage.esperarRechazo(this.driver);
+    console.log(`Respuesta: ${rechazo.titulo} — ${rechazo.mensaje}`);
+    assert.ok(rechazo.mensaje.includes(textoEsperado),
+        `El mensaje de rechazo no contiene "${textoEsperado}": "${rechazo.mensaje}"`);
+});
+
+
+Then('al cerrar el aviso el disponible para retirar no cambia', async function () {
+    await RetiroPage.cerrarRechazo(this.driver);
+    const nodos = await RetiroPage.leerNodos(this.driver);
+    assert.equal(nodos.some(RetiroPage.porTexto('Hubo un problema')), false, 'El aviso de rechazo sigue abierto');
+    const ahora = await RetiroPage.leerDisponible(this.driver);
+    assert.equal(ahora.valor, this.disponible.valor,
+        `El disponible cambió tras el rechazo: antes ${this.disponible.texto}, ahora ${ahora.texto}`);
+});
+
+
+When('toca dos veces seguidas el botón para enviar el retiro', async function () {
+    const ms = await RetiroPage.enviarRetiroConDobleToque(this.driver);
+    assert.ok(ms < 2000, `Los dos toques tardaron ${ms} ms (deben ser < 2 s)`);
+    this.observacionEnvios = await RetiroPage.observarEnvios(this.driver);
+});
+
+
+// Lo que se puede ver en la app: un solo "Enviando a tu ..." y un solo resultado.
+// (Que el backend registre una sola orden se valida en las pruebas de API.)
+Then('la app procesa un solo envío del retiro', async function () {
+    const { envios, esperaReintento, rechazado } = this.observacionEnvios;
+    console.log(`Envíos mostrados: ${envios} · resultado: ${rechazado ? 'rechazo' : 'sin resultado'}` +
+        (esperaReintento ? ' · se mostró "Espera un momento..."' : ''));
+    assert.ok(rechazado, 'No apareció el resultado del retiro');
+    assert.equal(envios, 1, `La app mostró ${envios} envíos (pantallas "Enviando a tu ...")`);
 });

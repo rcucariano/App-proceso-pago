@@ -7,6 +7,7 @@
 // Si la pantalla cambia, se ajusta ESTE archivo.
 module.exports = {
     // ─── Tarjeta "Retirar dinero" del Inicio ─────────────────────────────────
+    tituloDisponible: 'Tienes Disponible',        // Tarjeta superior: "$200.000" debajo.
     tituloTarjeta: 'Retirar dinero',
     botonRetirarDinero: 'Retirar Dinero',          // Despliega las opciones de monto.
     prefijoTope: 'Hasta $',                        // "Hasta $200.000" = disponible.
@@ -37,5 +38,17 @@ module.exports = {
     botonUsarCuenta: 'Usar esta cuenta',
 
     // ─── Lista "Elige tu banco" ──────────────────────────────────────────────
-    tituloElegirBanco: 'Elige tu banco'
+    tituloElegirBanco: 'Elige tu banco',          // BRE-B, NEQUI, DAVIPLATA, BANCOLOMBIA, Otros
+
+    // ─── Envío ("Sí, enviar") ────────────────────────────────────────────────
+    // Pantalla de espera con cuenta regresiva (~20 s): "Enviando a tu Nequi…".
+    prefijoEnviando: 'Enviando a tu ',
+    // Aviso esperado por TRZDR-130 (CH-006) si se intenta enviar de nuevo muy rápido.
+    mensajeEsperaReintento: 'Espera un momento antes de volver a intentar el retiro.',
+
+    // ─── Resultado: rechazo ──────────────────────────────────────────────────
+    // Diálogo sobre el Inicio. Se cierra con "atrás" (vuelve al Inicio).
+    tituloRechazo: 'Hubo un problema',
+    prefijoMensajeRechazo: 'Estimado cliente',    // "... la transaccion fue rechazada , verifica los datos de la cuenta."
+    botonReintentar: 'Reintentar'
 };
