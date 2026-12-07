@@ -5,12 +5,31 @@
 module.exports = {
     titulo: 'new UiSelector().textMatches("(?i).*c[oó]mo completar tu pago.*")',
 
-    // Monto con formato colombiano: 1000 -> "$1.000".
+    // Fila "Monto a pagar": etiqueta, subtítulo y monto con formato colombiano.
+    etiquetaMonto: 'new UiSelector().text("Monto a pagar")',
+    etiquetaSaldoRestante: 'new UiSelector().text("Saldo restante")',
     monto: (textoMonto) => `new UiSelector().text("${textoMonto}")`,
 
     servicio: 'new UiSelector().text("Nequi")',
+    logoNequi: 'new UiSelector().description("Logo de Nequi")',
     beneficiario: 'new UiSelector().text("Alo Credit")',
-    instrucciones: 'new UiSelector().textMatches("(?i).*abre la app de nequi.*")',
 
-    botonRegresarInicio: 'new UiSelector().textMatches("(?i) *regresar al inicio *")'
+    // Aviso con ícono de reloj.
+    iconoReloj: 'new UiSelector().description("Reloj")',
+    avisoDemora: 'new UiSelector().text("Los pagos pueden tardar hasta 10 minutos en reflejarse.")',
+    avisoConexion: 'new UiSelector().text("Asegúrate de tener conexión a internet.")',
+
+    // Instrucciones: título y los tres pasos, en orden.
+    tituloInstrucciones: 'new UiSelector().text("Instrucciones:")',
+    pasos: [
+        'Abre la app de NEQUI en el dispositivo asociado al número telefónico suministrado.',
+        'Revisa los datos de cobro.',
+        'Paga para culminar la transacción.'
+    ],
+    paso: (texto) => `new UiSelector().text("${texto}")`,
+
+    botonRegresarInicio: 'new UiSelector().textMatches("(?i) *regresar al inicio *")',
+
+    // Textos que indicarían un error en pantalla (para "no muestra un error").
+    textoDeError: 'new UiSelector().textMatches("(?i).*(error|no pudimos|algo sali[oó] mal|intenta(lo)? de nuevo).*")'
 };

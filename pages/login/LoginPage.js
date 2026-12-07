@@ -74,12 +74,22 @@ class LoginPage extends NativoBase {
         await this.ingresarDocumento(driver, documento);
         await this.ingresarContrasena(driver, contrasena);
         await this.clickBotonEntrar(driver);
+
+        // Después de entrar puede aparecer un aviso a pantalla completa con "X":
+        // esperamos a que cargue el inicio o el aviso, y lo cerramos si está.
+        await this.cerrarAvisosEmergentes(driver, { espera: 40000 });
     }
 
 
     // Si el login falló, el indicador de la pantalla principal nunca aparece.
     // Además se verifica que ya no se ve el formulario (botón Entrar).
     async esperarSesionIniciada(driver) {
+        // El aviso emergente puede tapar el inicio: se cierra mientras esperamos.
+        await driver.waitUntil(async () => {
+            await this.cerrarAvisosEmergentes(driver);
+            return (await this.buscarVisible(driver, sel.indicadorSesionIniciada)) !== null;
+        }, { timeout: 60000, interval: 1000 }).catch(() => {});
+
         await this.esperarElemento(
             driver,
             sel.indicadorSesionIniciada,

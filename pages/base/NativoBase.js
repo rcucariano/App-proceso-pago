@@ -83,10 +83,14 @@ class NativoBase {
     // Borde superior de la barra de navegación inferior (Inicio/Tarjeta/Pagar/...).
     // Si no hay barra, se usa el 85 % de la altura de la pantalla.
     async limiteInferiorUtil(driver) {
-        const barra = await driver.$('//*[@text="Inicio"]/ancestor::*[@focusable="true"][1]');
-        if (await barra.isExisting()) {
-            const caja = this.leerBounds(await barra.getAttribute('bounds'));
-            if (caja) return caja.y1;
+        try {
+            const barra = await driver.$('//*[@text="Inicio"]/ancestor::*[@focusable="true"][1]');
+            if (await barra.isExisting()) {
+                const caja = this.leerBounds(await barra.getAttribute('bounds'));
+                if (caja) return caja.y1;
+            }
+        } catch (error) {
+            // La barra se redibujó mientras se leía: usamos el valor por defecto.
         }
         const { height } = await driver.getWindowSize();
         return Math.floor(height * 0.85);
@@ -114,11 +118,24 @@ class NativoBase {
 
 
     // Espera el elemento, lo deja quieto y a la vista, y le hace clic.
-    async clickElemento(driver, selector, nombre, timeout) {
-        const elemento = await this.esperarElemento(driver, selector, nombre, timeout);
-        await this.esperarQueSeDetenga(driver, elemento);
-        await this.desplazarSobreBarraInferior(driver, elemento);
-        await elemento.click();
+    // Si la pantalla se redibuja entre encontrarlo y tocarlo (stale element, muy
+    // común justo después del login), se vuelve a buscar y se reintenta.
+    async clickElemento(driver, selector, nombre, timeout, intentos = 3) {
+        let elemento;
+        for (let intento = 1; ; intento++) {
+            elemento = await this.esperarElemento(driver, selector, nombre, timeout);
+            try {
+                await this.esperarQueSeDetenga(driver, elemento);
+                await this.desplazarSobreBarraInferior(driver, elemento);
+                await elemento.click();
+                break;
+            } catch (error) {
+                const redibujo = /stale|wasn't found|not found|no longer|do not exist/i.test(error.message);
+                if (!redibujo || intento >= intentos) throw error;
+                console.log(`"${nombre}" se redibujó antes del clic; reintentando (${intento}/${intentos - 1}).`);
+                await driver.pause(1000);
+            }
+        }
         console.log(`Se hizo clic en ${nombre}.`);
         return elemento;
     }
@@ -210,6 +227,87 @@ class NativoBase {
             console.log(`Campo ubicado debajo de la etiqueta "${nombre}".`);
         }
         return mejor;
+    }
+
+
+    // ─── Avisos emergentes ────────────────────────────────────────────────────
+
+    // A veces, después del login, la app muestra un aviso (promoción, novedad...)
+    // que ocupa toda la pantalla y se cierra con una "X". Mientras está abierto,
+    // la barra inferior (Inicio/Tarjeta/Pagar/...) no está a la vista.
+    //
+    // Solo se cierra algo cuando la barra NO está visible: así no se confunde con
+    // botones "Cerrar" normales (ej. la flecha de un método de pago desplegado).
+    //
+    // El aviso visto en PRE (2026-12-07) es un banner a pantalla completa que se
+    // redibuja sin parar (carrusel): cualquier referencia a sus elementos queda
+    // vieja ("stale") antes del clic. Por eso se lee la pantalla (XML) y se toca
+    // en las COORDENADAS del botón de cierre, sin guardar referencias.
+    // Si el aviso usa otro texto/descripción de cierre, agregarlo aquí.
+    static TEXTO_CIERRE_AVISO = /^\s*(cerrar|close|cerrar (aviso|anuncio|ventana|modal|di[aá]logo)|[xX✕✖×])\s*$/i;
+    static SELECTOR_BARRA_INFERIOR = 'new UiSelector().description("Inicio")';
+
+    // Busca en el XML de la pantalla: null si la barra inferior está visible (no
+    // hay aviso), o el centro {x, y} del botón de cierre si hay uno.
+    async ubicarCierreDeAviso(driver) {
+        let xml;
+        try {
+            xml = await driver.getPageSource();
+        } catch (error) {
+            return null;
+        }
+
+        const nodos = xml.match(/<[\w.]+ [^>]*>/g) || [];
+        const attr = (nodo, nombre) => (nodo.match(new RegExp(`\\b${nombre}="([^"]*)"`)) || [])[1] || '';
+
+        // Barra inferior a la vista = pantalla normal, no hay aviso.
+        if (nodos.some((n) => attr(n, 'content-desc') === 'Inicio')) return null;
+
+        for (const nodo of nodos) {
+            const etiqueta = attr(nodo, 'content-desc') || attr(nodo, 'text');
+            if (!NativoBase.TEXTO_CIERRE_AVISO.test(etiqueta)) continue;
+            const caja = this.leerBounds(attr(nodo, 'bounds'));
+            if (caja && caja.x2 > caja.x1 && caja.y2 > caja.y1) {
+                return { x: Math.round((caja.x1 + caja.x2) / 2), y: Math.round((caja.y1 + caja.y2) / 2) };
+            }
+        }
+        return null;
+    }
+
+
+    // Cierra los avisos que tapen la pantalla. `espera` (ms) es cuánto esperar a
+    // que aparezca un aviso o la barra inferior; devuelve cuántos avisos cerró.
+    async cerrarAvisosEmergentes(driver, { espera = 0, maximo = 3 } = {}) {
+        let cerrados = 0;
+
+        for (let i = 0; i < maximo; i++) {
+            let punto = null;
+            const buscar = async () => {
+                punto = await this.ubicarCierreDeAviso(driver);
+                if (punto) return true;
+                // Sin aviso: terminamos en cuanto la barra inferior esté visible.
+                return (await this.buscarVisible(driver, NativoBase.SELECTOR_BARRA_INFERIOR)) !== null;
+            };
+
+            if (espera > 0 && i === 0) {
+                await driver.waitUntil(buscar, { timeout: espera, interval: 1000 }).catch(() => {});
+            } else {
+                await buscar();
+            }
+            if (!punto) break;
+
+            try {
+                await driver.execute('mobile: clickGesture', punto);
+                cerrados++;
+                console.log('Se cerró un aviso emergente que tapaba la pantalla.');
+                await driver.pause(1500); // Animación de cierre / puede venir otro aviso.
+            } catch (error) {
+                console.log(`No se pudo tocar el cierre del aviso: ${error.message}`);
+                break;
+            }
+        }
+
+        return cerrados;
     }
 
 
