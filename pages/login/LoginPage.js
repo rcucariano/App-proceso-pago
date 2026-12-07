@@ -68,9 +68,37 @@ class LoginPage extends NativoBase {
     }
 
 
-    // Flujo completo de inicio de sesión.
-    async iniciarSesion(driver, documento, contrasena) {
+    // Cambia el país del login ("colombia", "peru") y verifica que el tipo de
+    // documento cambió (CC → DNI). Si ya está en ese país, no hace nada.
+    async seleccionarPais(driver, pais) {
+        const datosPais = sel.paises[String(pais).toLowerCase()];
+        if (!datosPais) {
+            throw new Error(`País "${pais}" no configurado. Disponibles: ${Object.keys(sel.paises).join(', ')}`);
+        }
+
+        const nodos = await this.leerNodos(driver);
+        if (nodos.some(this.porTexto(datosPais.nombre))) {
+            console.log(`El login ya está en ${datosPais.nombre}.`);
+            return;
+        }
+
+        await this.tocarNodo(driver, this.porTexto(sel.botonCambiarPais), 'Cambiar país');
+        await this.esperarNodo(driver, this.porTexto(sel.tituloSeleccionPais), 'Hoja "Selecciona tu país"');
+        await this.tocarNodo(driver, this.porTexto(datosPais.nombre), `país ${datosPais.nombre}`);
+
+        // Al elegir el país, el tipo de documento cambia solo (ej. DNI en Perú).
+        await this.esperarNodo(driver, this.porTexto(datosPais.tipoDocumento), `Tipo de documento ${datosPais.tipoDocumento}`);
+        console.log(`País del login: ${datosPais.nombre} (documento ${datosPais.tipoDocumento}).`);
+    }
+
+
+    // Flujo completo de inicio de sesión. `pais` por defecto es Colombia (con el
+    // que abre la app); para otro país se cambia antes de escribir el documento.
+    async iniciarSesion(driver, documento, contrasena, pais = 'colombia') {
         await this.esperarPantallaLogin(driver);
+        if (String(pais).toLowerCase() !== 'colombia') {
+            await this.seleccionarPais(driver, pais);
+        }
         await this.ingresarDocumento(driver, documento);
         await this.ingresarContrasena(driver, contrasena);
         await this.clickBotonEntrar(driver);

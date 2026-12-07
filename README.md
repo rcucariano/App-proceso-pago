@@ -36,6 +36,7 @@ son los casos de prueba; el código solo implementa cada paso.
    | `npm run test:login`     | Módulo `@login`                                 |
    | `npm run test:pago`      | Módulo `@pagos`                                 |
    | `npm run test:portal`    | Módulo `@portal`                                |
+   | `npm run test:dispersion`| Módulo `@dispersion` (retiro de dinero del cupo) |
    | `npm run test:wip`       | Solo escenarios `@wip` (excluidos de todo lo demás) |
    | `npm run test:revisar`   | *Dry-run*: valida que cada paso tenga código, sin dispositivo |
 
@@ -51,7 +52,8 @@ una captura de pantalla y el contenido de la pantalla.
 | `AMBIENTE`          | Ambiente de `config/ambientes.js`                        | `pre`       |
 | `DISPOSITIVO_UDID`  | Dispositivo a usar si hay varios conectados              | —           |
 | `APPIUM_HOST` / `APPIUM_PORT` | Servidor de Appium                             | `127.0.0.1` / `4723` |
-| `PERFIL_CLIENTE`    | Perfil del cliente a usar (`mora`, `mora,contrato-twist`) | (etiquetas o cualquiera) |
+| `PERFIL_CLIENTE`    | Perfil del cliente a usar (`mora`, `mora,contrato-twist`, `peru`) | (etiquetas o cualquiera) |
+| `PAIS_PRUEBA`       | País del cliente de `DOCUMENTO_PRUEBA` (`colombia`, `peru`) | `colombia` |
 | `MANTENER_SESION=1` | No cierra la app al terminar (para revisar a mano)       | —           |
 | `WDIO_LOG_LEVEL`    | Nivel de log de WebdriverIO (`info`, `debug`...)         | `warn`      |
 
@@ -122,6 +124,11 @@ cliente **al azar** entre los que tengan todos los perfiles pedidos.
   2. `$env:PERFIL_CLIENTE = "mora"` (o `"mora,contrato-twist"` para exigir ambos).
   3. Etiquetas del escenario o la característica: `@cliente-mora`, `@cliente-al-dia`...
   4. Sin perfil: cualquier cliente activo.
+- **País**: cada cliente tiene `"pais"` (`colombia` por defecto, o `peru`). Los
+  escenarios que no piden país usan solo clientes de Colombia; `@cliente-peru` o
+  `PERFIL_CLIENTE="peru"` eligen uno de Perú, y el login cambia el país
+  (Colombia → Perú, documento DNI) antes de escribir el documento. Con variables
+  de entorno se indica con `$env:PAIS_PRUEBA = "peru"`.
 - **Producción**: en `config/ambientes.js` poner `usarBaseDeClientes: false`; ahí
   solo se aceptan `DOCUMENTO_PRUEBA` y `CONTRASENA_PRUEBA`.
 - En consola y en el reporte solo aparece el documento enmascarado (`1023****24`)
@@ -133,11 +140,11 @@ Ejemplo: `$env:PERFIL_CLIENTE = "mora"; npm run test:smoke`
 
 | Tipo      | Etiquetas                              | Dónde                       |
 |-----------|----------------------------------------|-----------------------------|
-| Módulo    | `@login`, `@pagos`, `@portal`, ...     | En la `Característica`      |
+| Módulo    | `@login`, `@pagos`, `@portal`, `@dispersion`, ... | En la `Característica`      |
 | Método    | `@pse`, `@nequi`                       | Característica o escenario  |
 | Tipo      | `@smoke`, `@regresion`                 | En cada escenario           |
 | Caso      | `@ALO-123` (ID en Jira, cuando exista) | En cada escenario           |
-| Cliente   | `@cliente-mora`, `@cliente-al-dia`, ... (perfil requerido) | Característica o escenario |
+| Cliente   | `@cliente-mora`, `@cliente-al-dia`, `@cliente-peru`, ... (perfil o país requerido) | Característica o escenario |
 | Estado    | `@wip` (en construcción: se excluye siempre, salvo con `npm run test:wip`) | En cada escenario |
 
 ## Pendientes conocidos

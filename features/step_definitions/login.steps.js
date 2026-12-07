@@ -4,7 +4,8 @@ const { Given, Then } = require('@cucumber/cucumber');
 const LoginPage = require('../../pages/login/LoginPage');
 
 Given('que el cliente inició sesión en la app con su documento y contraseña', async function () {
-    await LoginPage.iniciarSesion(this.driver, this.datos.documento, this.datos.contrasena);
+    // El país sale del cliente elegido (data/clientes.js): Colombia por defecto.
+    await LoginPage.iniciarSesion(this.driver, this.datos.documento, this.datos.contrasena, this.datos.pais);
 });
 
 

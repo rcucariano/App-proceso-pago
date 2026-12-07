@@ -230,6 +230,90 @@ class NativoBase {
     }
 
 
+    // ─── Pantallas con animación (lectura por XML y toque por coordenadas) ─────
+    //
+    // En pantallas con banners animados (promociones del Inicio, avisos) Appium
+    // espera a que todo "quede quieto" antes de leer, y las referencias a
+    // elementos se vuelven viejas (stale) antes del clic. Estas utilidades leen
+    // el XML una vez y tocan por coordenadas, sin guardar referencias.
+
+    // Ejecuta `fn` sin la espera de inactividad de UiAutomator2 y la restaura.
+    async sinEsperaDeInactividad(driver, fn) {
+        await driver.updateSettings({ waitForIdleTimeout: 0 }).catch(() => {});
+        try {
+            return await fn();
+        } finally {
+            await driver.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {});
+        }
+    }
+
+
+    // Lista plana de nodos de la pantalla: { clase, texto, desc, enabled, bounds }.
+    async leerNodos(driver) {
+        const xml = await this.sinEsperaDeInactividad(driver, () => driver.getPageSource());
+        const attr = (nodo, nombre) => (nodo.match(new RegExp(`\\b${nombre}="([^"]*)"`)) || [])[1] || '';
+        return (xml.match(/<[\w.]+ [^>]*>/g) || []).map((n) => ({
+            clase: attr(n, 'class'),
+            texto: attr(n, 'text'),
+            desc: attr(n, 'content-desc'),
+            enabled: attr(n, 'enabled') === 'true',
+            bounds: this.leerBounds(attr(n, 'bounds'))
+        }));
+    }
+
+
+    // Espera un nodo que cumpla `coincide(nodo)`; si no aparece imprime la
+    // pantalla y falla con `nombre`. Devuelve el nodo.
+    // Si mientras tanto aparece el aviso emergente a pantalla completa (puede
+    // salir en cualquier momento en el Inicio), lo cierra y sigue esperando.
+    async esperarNodo(driver, coincide, nombre, timeout = 15000) {
+        let encontrado = null;
+        try {
+            await driver.waitUntil(async () => {
+                const nodos = await this.leerNodos(driver);
+                encontrado = nodos.find((n) => n.bounds && coincide(n)) || null;
+                if (!encontrado) await this.cerrarAvisoSiEstaEn(driver, nodos);
+                return encontrado !== null;
+            }, { timeout, interval: 700 });
+            return encontrado;
+        } catch (error) {
+            await this.imprimirTextosPantalla(driver, `NO SE ENCONTRÓ: ${nombre}`);
+            throw new Error(`No apareció el elemento "${nombre}"`);
+        }
+    }
+
+
+    // Espera el nodo y lo toca en el centro, por coordenadas.
+    async tocarNodo(driver, coincide, nombre, timeout) {
+        const { bounds: b } = await this.esperarNodo(driver, coincide, nombre, timeout);
+        await driver.execute('mobile: clickGesture', {
+            x: Math.round((b.x1 + b.x2) / 2),
+            y: Math.round((b.y1 + b.y2) / 2)
+        });
+        console.log(`Se hizo clic en ${nombre}.`);
+    }
+
+
+    // Con los nodos ya leídos: si hay un aviso (sin barra inferior y con botón
+    // de cierre), lo toca. Misma regla que cerrarAvisosEmergentes.
+    async cerrarAvisoSiEstaEn(driver, nodos) {
+        if (nodos.some((n) => n.desc === 'Inicio')) return false;
+        const cierre = nodos.find((n) => n.bounds && NativoBase.TEXTO_CIERRE_AVISO.test(n.desc || n.texto));
+        if (!cierre) return false;
+        const b = cierre.bounds;
+        await driver.execute('mobile: clickGesture', { x: Math.round((b.x1 + b.x2) / 2), y: Math.round((b.y1 + b.y2) / 2) });
+        console.log('Se cerró un aviso emergente que tapaba la pantalla.');
+        await driver.pause(1500);
+        return true;
+    }
+
+
+    // Atajos por texto exacto (o content-desc) visible.
+    porTexto(texto) {
+        return (n) => n.texto === texto || n.desc === texto;
+    }
+
+
     // ─── Avisos emergentes ────────────────────────────────────────────────────
 
     // A veces, después del login, la app muestra un aviso (promoción, novedad...)

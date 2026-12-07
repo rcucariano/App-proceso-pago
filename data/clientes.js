@@ -14,19 +14,35 @@
 //
 // En ambientes sin base (ej. producción, `usarBaseDeClientes: false` en
 // config/ambientes.js) solo se aceptan las variables del punto 1.
+//
+// PAÍS: cada cliente tiene "pais" (por defecto "colombia"), que además cuenta
+// como perfil. Los escenarios que no piden un país usan SOLO clientes de
+// Colombia (así un cliente de Perú no cae en pruebas de PSE, Nequi, retiro...).
+// Para otro país: @cliente-peru o PERFIL_CLIENTE="peru". Con las variables de
+// entorno, el país se indica con PAIS_PRUEBA (por defecto colombia).
 const fs = require('fs');
 const path = require('path');
 const ambiente = require('../config/ambientes');
 
 const PREFIJO_ETIQUETA = '@cliente-';
+const PAIS_POR_DEFECTO = 'colombia';
+const PAISES = ['colombia', 'peru'];
 const rutaBase = path.join(__dirname, `clientes.${ambiente.nombre}.json`);
 
 const desdeVariables = () =>
     process.env.DOCUMENTO_PRUEBA && process.env.CONTRASENA_PRUEBA
-        ? { documento: process.env.DOCUMENTO_PRUEBA, contrasena: process.env.CONTRASENA_PRUEBA, perfiles: [], origen: 'variables de entorno' }
+        ? {
+            documento: process.env.DOCUMENTO_PRUEBA,
+            contrasena: process.env.CONTRASENA_PRUEBA,
+            pais: normalizarPais(process.env.PAIS_PRUEBA || PAIS_POR_DEFECTO),
+            perfiles: [],
+            origen: 'variables de entorno'
+        }
         : null;
 
 const normalizar = (perfil) => String(perfil).trim().toLowerCase();
+// "Perú" / "PERU" -> "peru"
+const normalizarPais = (pais) => normalizar(pais).normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // "1023367524" -> "1023****24": el documento completo no queda en consola ni reportes.
 const enmascarar = (documento) => {
@@ -58,7 +74,12 @@ function cargarBase() {
         if (!c.documento || !c.contrasena) {
             throw new Error(`El cliente #${i + 1} de ${path.basename(rutaBase)} no tiene documento o contraseña`);
         }
-        c.perfiles = (c.perfiles || []).map(normalizar);
+        c.pais = normalizarPais(c.pais || PAIS_POR_DEFECTO);
+        if (!PAISES.includes(c.pais)) {
+            throw new Error(`El cliente #${i + 1} tiene un país no soportado: "${c.pais}" (${PAISES.join(', ')})`);
+        }
+        // El país también cuenta como perfil (@cliente-peru).
+        c.perfiles = [...new Set([...(c.perfiles || []).map(normalizar), c.pais])];
     });
     if (clientes.length === 0) {
         throw new Error(`${path.basename(rutaBase)} no tiene clientes activos`);
@@ -92,6 +113,8 @@ function seleccionarCliente(etiquetas = []) {
     }
 
     const pedidos = perfilesPedidos(etiquetas);
+    // Sin país pedido: solo clientes del país por defecto (Colombia).
+    if (!pedidos.some((p) => PAISES.includes(p))) pedidos.push(PAIS_POR_DEFECTO);
     const candidatos = cargarBase().filter((c) => pedidos.every((p) => c.perfiles.includes(p)));
 
     if (candidatos.length === 0) {

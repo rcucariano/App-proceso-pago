@@ -4,21 +4,37 @@
         "Ese archivo NO se sube al repositorio (está en .gitignore): tiene contraseñas.",
         "perfiles: etiquetas libres en minúscula, sin espacios (mora, al-dia, contrato-twist...).",
         "Se eligen con $env:PERFIL_CLIENTE = \"mora\" o con la etiqueta @cliente-mora en el .feature.",
-        "activo: false deja al cliente fuera de la selección sin borrarlo."
+        "activo: false deja al cliente fuera de la selección sin borrarlo.",
+        "pais: \"colombia\" (por defecto) o \"peru\". Sin país pedido, las pruebas usan solo clientes de Colombia; @cliente-peru o PERFIL_CLIENTE=\"peru\" eligen uno de Perú."
     ],
     "clientes": [
         {
             "documento": "0000000000",
             "contrasena": "********",
-            "perfiles": ["mora", "contrato-twist"],
+            "pais": "colombia",
+            "perfiles": [
+                "mora",
+                "contrato-twist"
+            ],
             "notas": "Pago vencido; pago mínimo ~ $38.000",
             "activo": true
         },
         {
             "documento": "1111111111",
             "contrasena": "********",
-            "perfiles": ["al-dia"],
+            "pais": "colombia",
+            "perfiles": [
+                "al-dia"
+            ],
             "notas": "Sin mora",
+            "activo": true
+        },
+        {
+            "documento": "22222222",
+            "contrasena": "********",
+            "pais": "peru",
+            "perfiles": [],
+            "notas": "Cliente de Perú: el login cambia el país y usa DNI",
             "activo": true
         }
     ]

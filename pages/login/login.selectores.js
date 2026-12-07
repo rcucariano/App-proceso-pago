@@ -16,6 +16,17 @@ module.exports = {
     // veces se queda en este paso y hay que tocar "Siguiente".
     botonSiguiente: 'new UiSelector().text("Siguiente")',
 
+    // ─── País ────────────────────────────────────────────────────────────────
+    // La app abre en Colombia. Para otro país: "Cambiar país" (ícono junto a la
+    // bandera) → hoja "Selecciona tu país" → país. El tipo de documento cambia
+    // solo según el país (Colombia: CC, Perú: DNI).
+    botonCambiarPais: 'Cambiar país',            // content-desc
+    tituloSeleccionPais: 'Selecciona tu país',
+    paises: {
+        colombia: { nombre: 'Colombia', tipoDocumento: 'CC' },
+        peru: { nombre: 'Perú', tipoDocumento: 'DNI' }
+    },
+
     // Elemento que confirma que la sesión se inició (pantalla principal).
     indicadorSesionIniciada: 'new UiSelector().text("Pagar")'
 };

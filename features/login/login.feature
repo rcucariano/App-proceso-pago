@@ -10,3 +10,10 @@ Característica: Inicio de sesión en la app Alo Credit
   Escenario: Inicio de sesión exitoso
     Dado que el cliente inició sesión en la app con su documento y contraseña
     Entonces ve la pantalla principal con la opción Pagar
+
+  # Cliente de Perú: antes de escribir el documento se cambia el país del login
+  # (Colombia → Perú) y se ingresa con DNI. El país sale de la base de clientes.
+  @cliente-peru
+  Escenario: Inicio de sesión exitoso con un cliente de Perú
+    Dado que el cliente inició sesión en la app con su documento y contraseña
+    Entonces ve la pantalla principal con la opción Pagar
